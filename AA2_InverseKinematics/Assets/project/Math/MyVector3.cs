@@ -87,6 +87,24 @@ public struct MyVector3
         return new MyVector3(-v.x, -v.y, -v.z);
     }
 
+    public static MyVector3 operator /(MyVector3 v, float s)
+    {
+        return new MyVector3(v.x / s, v.y / s, v.z / s);
+    }
+
+    public static MyVector3 Cross(MyVector3 a, MyVector3 b)
+    {
+        return new MyVector3(a.y * b.z - a.z * b.y,
+                             a.z * b.x - a.x * b.z,
+                             a.x * b.y - a.y * b.x);
+    }
+
+    // Producto componente a componente: (a.x*b.x, a.y*b.y, a.z*b.z)
+    public static MyVector3 Scale(MyVector3 a, MyVector3 b)
+    {
+        return new MyVector3(a.x * b.x, a.y * b.y, a.z * b.z);
+    }
+
     public override string ToString()
     {
         return "(" + x + ", " + y + ", " + z + ")";
