@@ -9,6 +9,7 @@ public class SpiderManMovement : MonoBehaviour
     public float minPause = 0f;
     public float maxPause = 1f;
     public float escapeTime = 2f;    // tras soltarlo, segundos en los que no se le puede atrapar
+    public Transform player;         // Dr. Octopus: huye de él al soltarse
 
     public bool IsCaught { get; private set; }
     public bool CanBeCaught => !IsCaught && escapeTimer <= 0f;
@@ -29,7 +30,16 @@ public class SpiderManMovement : MonoBehaviour
     {
         if (IsCaught) return;
 
-        if (escapeTimer > 0f) escapeTimer -= Time.deltaTime;
+        if (escapeTimer > 0f)
+        {
+            escapeTimer -= Time.deltaTime;
+
+            if (player != null)
+            {
+                if (escapeTimer > 0f) SetFleeGoal();
+                else PickNewGoal();   // termina la huida: vuelve al movimiento aleatorio
+            }
+        }
 
         if (pauseTimer > 0f)
         {
@@ -43,6 +53,8 @@ public class SpiderManMovement : MonoBehaviour
 
         if (distance < 0.01f)
         {
+            if (escapeTimer > 0f && player != null) return;   // acorralado en el borde: espera sin cambiar de objetivo
+
             pauseTimer = Random.Range(minPause, maxPause);
             PickNewGoal();
             return;
@@ -60,12 +72,26 @@ public class SpiderManMovement : MonoBehaviour
         speed = Random.Range(minSpeed, maxSpeed);
     }
 
+    // Objetivo en dirección contraria al jugador, solo en X y Z, sin salir de la zona.
+    void SetFleeGoal()
+    {
+        MyVector3 pos = transform.position;
+        MyVector3 away = pos - (MyVector3)player.position;
+        away.y = 0f;
+        if (away.SqrMagnitude() < 0.0001f) away = MyVector3.right;
+
+        speed = maxSpeed;
+        goal = pos + away.Normalize() * (maxSpeed * escapeTime);
+        goal.x = MyMath.Clamp(goal.x, center.x - areaSize.x, center.x + areaSize.x);
+        goal.z = MyMath.Clamp(goal.z, center.z - areaSize.z, center.z + areaSize.z);
+    }
+
     // Para la lógica de agarre.
     public void SetCaught(bool caught)
     {
         IsCaught = caught;
 
-        // Al soltarlo escapa enseguida hacia un punto nuevo.
+        // Al soltarlo escapa enseguida (si hay player, Update lo aleja de él).
         if (!caught)
         {
             escapeTimer = escapeTime;
